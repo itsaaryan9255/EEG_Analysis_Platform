@@ -704,14 +704,17 @@ def main():
                         try:
                             logger.info("Computing band power")
                             st.info("⏳ Computing band power...")
-                            band_powers = compute_band_power(raw)
-                            st.success("✅ Band power computed")
-                            logger.debug("Band power computation completed")
+                            band_powers, psd_data, freqs = compute_band_power(raw)
+                            st.session_state.band_powers = band_powers
+                            st.session_state.psd_data = psd_data
+                            st.session_state.psd_freqs = freqs
 
                             # Plot band power
                             from utils.visualization import plot_band_power
                             fig = plot_band_power(band_powers, raw.ch_names)
                             st.plotly_chart(fig, use_container_width=True)
+                            st.success("✅ Band power computed")
+                            logger.debug("Band power computation completed")
 
                         except Exception as e:
                             logger.error(
@@ -726,14 +729,16 @@ def main():
                         try:
                             logger.info("Computing connectivity")
                             st.info("⏳ Computing connectivity (this may take a moment)...")
-                            conn_matrix = compute_connectivity(raw)
-                            st.success("✅ Connectivity computed")
-                            logger.debug("Connectivity computation completed")
+                            conn_matrix, ch_names = compute_connectivity(raw)
+                            st.session_state.conn_matrix = conn_matrix
+                            st.session_state.conn_ch_names = ch_names
 
                             # Plot connectivity
                             from utils.visualization import plot_connectivity_matrix
-                            fig = plot_connectivity_matrix(conn_matrix, raw.ch_names)
+                            fig = plot_connectivity_matrix(conn_matrix, ch_names)
                             st.plotly_chart(fig, use_container_width=True)
+                            st.success("✅ Connectivity computed")
+                            logger.debug("Connectivity computation completed")
 
                         except Exception as e:
                             logger.error(

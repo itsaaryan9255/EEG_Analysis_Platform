@@ -10,6 +10,7 @@ from utils.analysis import (
     compute_band_power,
     compute_connectivity,
 )
+from utils.visualization import plot_band_power, plot_connectivity_matrix
 
 
 def _create_sample_raw(n_channels=4, sfreq=256.0, duration=4.0):
@@ -64,7 +65,7 @@ class TestComputePSD:
 class TestComputeBandPower:
     def test_returns_all_bands(self):
         raw = _create_sample_raw()
-        band_powers = compute_band_power(raw)
+        band_powers, _, _ = compute_band_power(raw)
 
         bands = get_freq_bands()
         for band_name in bands:
@@ -72,7 +73,7 @@ class TestComputeBandPower:
 
     def test_power_per_channel(self):
         raw = _create_sample_raw(n_channels=4)
-        band_powers = compute_band_power(raw)
+        band_powers, _, _ = compute_band_power(raw)
 
         for powers in band_powers.values():
             assert len(powers) == 4
@@ -80,11 +81,30 @@ class TestComputeBandPower:
     def test_custom_bands(self):
         raw = _create_sample_raw()
         custom_bands = {"MyBand": (8.0, 12.0)}
-        band_powers = compute_band_power(raw, bands=custom_bands)
+        band_powers, _, _ = compute_band_power(raw, bands=custom_bands)
         assert "MyBand" in band_powers
+
+    def test_dashboard_outputs_include_plot_data_and_psd_metadata(self):
+        raw = _create_sample_raw(n_channels=4)
+        band_powers, psd_data, freqs = compute_band_power(raw)
+
+        assert isinstance(band_powers, dict)
+        assert psd_data.shape == (4, len(freqs))
+        assert len(band_powers) == len(get_freq_bands())
+        fig = plot_band_power(band_powers, raw.ch_names)
+        assert len(fig.data) == len(band_powers)
 
 
 class TestComputeConnectivity:
+    def test_dashboard_outputs_include_matrix_and_channel_names(self):
+        raw = _create_sample_raw(n_channels=4)
+        conn_matrix, ch_names = compute_connectivity(raw, method="correlation")
+
+        assert isinstance(conn_matrix, np.ndarray)
+        assert ch_names == raw.ch_names
+        fig = plot_connectivity_matrix(conn_matrix, ch_names)
+        assert tuple(fig.data[0].z.shape) == (4, 4)
+
     def test_correlation_shape(self):
         raw = _create_sample_raw(n_channels=4)
         conn, ch_names = compute_connectivity(raw, method="correlation")
